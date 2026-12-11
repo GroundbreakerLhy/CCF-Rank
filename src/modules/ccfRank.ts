@@ -75,6 +75,34 @@ const INVALID_ABBRS = new Set([
   "TRANSACTIONS",
 ]);
 
+/**
+ * 会议论文集载体期刊 → issue 标识到真实会议的映射
+ * PACM PL 按 SIGPLAN 会议分卷；PACM HCI 按 SIGCHI 系列会议分卷
+ * （键为去空格后的 issue 名，值为数据中的会议简称）
+ */
+const ISSUE_VENUE_JOURNALS: Record<string, Record<string, string>> = {
+  "PACM PL": {
+    POPL: "POPL",
+    OOPSLA1: "OOPSLA",
+    OOPSLA2: "OOPSLA",
+    PLDI: "PLDI",
+    ICFP: "ICFP",
+    HOPL: "HOPL",
+  },
+  PACMHCI: {
+    CSCW: "CSCW",
+    CSCW1: "CSCW",
+    CSCW2: "CSCW",
+    CSCW3: "CSCW",
+    GROUP: "GROUP",
+    ISS: "ISS",
+    EICS: "EICS",
+    CHIPLAY: "CHI PLAY",
+    MHCI: "MobileHCI",
+    ETRA: "ETRA",
+  },
+};
+
 /** CCF 数据版本，随 ccf-conferences.json 更新 */
 const CCF_DATA_VERSION = "2026-04";
 
@@ -569,6 +597,29 @@ class CCFRankService {
     return entry ? entry.abbr : null;
   }
 
+  /**
+   * 会议论文集载体期刊（如 PACM PL）→ 按 issue 还原所属会议
+   * issue 形如 POPL / OOPSLA1 / OOPSLA2 / PLDI / ICFP
+   */
+  private getIssueConference(
+    journalEntry: CCFEntry,
+    rawIssue: string,
+  ): CCFEntry | null {
+    const issue = this.normalizeAbbr(rawIssue).replace(/\s+/g, "");
+    if (!issue) return null;
+
+    const allowed = ISSUE_VENUE_JOURNALS[journalEntry.abbr];
+    if (!allowed) return null;
+
+    const venueAbbr = allowed[issue];
+    if (!venueAbbr) return null;
+
+    const candidates =
+      this.exactAbbrMap.get(this.normalizeAbbr(venueAbbr)) || [];
+    const conference = candidates.find((x) => x.kind === "conference");
+    return conference ? conference.entry : null;
+  }
+
   getEntryFromItem(item: Zotero.Item): CCFEntry | null {
     if (!item) return null;
 
@@ -598,7 +649,14 @@ class CCFRankService {
       const publicationTitle = item.getField("publicationTitle") as string;
       if (publicationTitle) {
         const entry = this.getEntry(publicationTitle, "journal");
-        if (entry) return entry;
+        if (entry) {
+          // PACM PL 这类"会议论文集载体"期刊：按 issue 还原真实会议身份
+          const issueVenue = this.getIssueConference(
+            entry,
+            item.getField("issue") as string,
+          );
+          return issueVenue || entry;
+        }
       }
     }
 

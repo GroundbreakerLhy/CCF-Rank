@@ -56,17 +56,10 @@ Zotero 插件，用于显示文献的 CCF（中国计算机学会）会议和期
 - **确认 OpenAlex 论文**：匹配有歧义时，核对并确认候选论文，后续按该记录更新被引次数
 - **手动填写被引次数**：无对应记录时，可先通过「在 Google Scholar 中核对」查看，再填写次数；手动值不会被自动更新覆盖
 
-## 数据更新
-
-CCF 推荐列表存储在 `src/data/ccf-conferences.json`，当前数据根据官方 PDF「第七版中国计算机学会推荐国际学术会议和期刊目录（正式版）（2026年4月更新）」整理。
-
 ### 数据状态
 
-- 当前版本：2026-04
-- 更新时间：2026-09-16
 - 会议（conferences）：434 条（含 48 个 CCF 未收录、标记为 N 的会议）
 - 期刊（journals）：295 条
-- 勘误：CASA 已更名为 CASAXR（International Conference on Computer Animation, Social Agents, and Extended Reality），旧称 CASA 及旧全称通过 `aliases` 字段保留兼容
 
 官方链接：[中国计算机学会推荐国际学术会议和期刊目录](https://www.ccf.org.cn/Academic_Evaluation/By_category/)
 
