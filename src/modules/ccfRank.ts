@@ -2,6 +2,7 @@
  * CCF 等级查询模块
  */
 
+import { refreshLibraryViews, selectedItems } from "../utils/libraryViews";
 import ccfData from "../data/ccf-conferences.json";
 import { version as PLUGIN_VERSION } from "../../package.json";
 
@@ -1068,7 +1069,7 @@ export class CCFRankFactory {
           item.setAttribute("label", label);
           item.setAttribute("type", "checkbox");
           item.addEventListener("command", () =>
-            this.setManualAbbrFromMenu(entry),
+            this.setManualAbbrFromMenu(win, entry),
           );
           catPopup.appendChild(item);
           const list = abbrItems.get(entry.abbr) || [];
@@ -1082,12 +1083,12 @@ export class CCFRankFactory {
 
     const resetItem = doc.createXULElement("menuitem");
     resetItem.setAttribute("label", "恢复自动匹配");
-    resetItem.addEventListener("command", () => this.resetAutoFromMenu());
+    resetItem.addEventListener("command", () => this.resetAutoFromMenu(win));
     popup.appendChild(resetItem);
 
     const reportItem = doc.createXULElement("menuitem");
     reportItem.setAttribute("label", "报告匹配问题");
-    reportItem.addEventListener("command", () => this.reportIssueFromMenu());
+    reportItem.addEventListener("command", () => this.reportIssueFromMenu(win));
     popup.appendChild(reportItem);
 
     const separator = doc.createXULElement("menuseparator");
@@ -1096,11 +1097,11 @@ export class CCFRankFactory {
     const ignoreItem = doc.createXULElement("menuitem");
     ignoreItem.setAttribute("label", "忽略此条目（不显示等级）");
     ignoreItem.setAttribute("type", "checkbox");
-    ignoreItem.addEventListener("command", () => this.toggleIgnoreItems());
+    ignoreItem.addEventListener("command", () => this.toggleIgnoreItems(win));
     popup.appendChild(ignoreItem);
 
     popup.addEventListener("popupshowing", () => {
-      const items = Zotero.getActiveZoteroPane()?.getSelectedItems() || [];
+      const items = selectedItems(win);
       const allIgnored = items.every((item) => dataService.isIgnored(item.id));
 
       if (allIgnored) {
@@ -1137,41 +1138,35 @@ export class CCFRankFactory {
     safeLog("CCF Rank right-click menu registered successfully");
   }
 
-  static setManualAbbrFromMenu(entry: CCFEntry) {
-    const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
+  static setManualAbbrFromMenu(win: _ZoteroTypes.MainWindow, entry: CCFEntry) {
+    const items = selectedItems(win);
     if (!items || items.length === 0) return;
 
     for (const item of items) {
       dataService.setManualAbbr(item.id, entry);
     }
 
-    const itemsView = Zotero.getActiveZoteroPane()?.itemsView;
-    if (itemsView) {
-      (itemsView as any).refreshAndMaintainSelection();
-    }
+    refreshLibraryViews();
 
     safeLog(`[CCF] Set abbr ${entry.abbr} for ${items.length} items`);
   }
 
-  static resetAutoFromMenu() {
-    const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
+  static resetAutoFromMenu(win: _ZoteroTypes.MainWindow) {
+    const items = selectedItems(win);
     if (!items || items.length === 0) return;
 
     for (const item of items) {
       dataService.resetAuto(item.id);
     }
 
-    const itemsView = Zotero.getActiveZoteroPane()?.itemsView;
-    if (itemsView) {
-      (itemsView as any).refreshAndMaintainSelection();
-    }
+    refreshLibraryViews();
 
     safeLog(`[CCF] Reset auto for ${items.length} items`);
   }
 
   /** 打开预填充的 GitHub Issue，反馈选中条目（多选时取第一个）的匹配问题 */
-  static reportIssueFromMenu() {
-    const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
+  static reportIssueFromMenu(win: _ZoteroTypes.MainWindow) {
+    const items = selectedItems(win);
     const item = items?.find((it) => it.isRegularItem());
     if (!item) return;
 
@@ -1249,8 +1244,8 @@ export class CCFRankFactory {
     return { title: `[匹配反馈] ${titleHint}`, body };
   }
 
-  static toggleIgnoreItems() {
-    const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
+  static toggleIgnoreItems(win: _ZoteroTypes.MainWindow) {
+    const items = selectedItems(win);
     if (!items || items.length === 0) return;
 
     const allIgnored = items.every((item) => dataService.isIgnored(item.id));
@@ -1263,10 +1258,7 @@ export class CCFRankFactory {
       }
     }
 
-    const itemsView = Zotero.getActiveZoteroPane()?.itemsView;
-    if (itemsView) {
-      (itemsView as any).refreshAndMaintainSelection();
-    }
+    refreshLibraryViews();
 
     safeLog(
       `[CCF] ${allIgnored ? "Unignored" : "Ignored"} ${items.length} items`,
@@ -1321,10 +1313,7 @@ export class CCFRankFactory {
       }
     }
 
-    const itemsView = Zotero.getActiveZoteroPane()?.itemsView;
-    if (itemsView) {
-      (itemsView as any).refreshAndMaintainSelection();
-    }
+    refreshLibraryViews();
 
     safeLog(`[CCF] Auto-lookup completed for ${items.length} items`);
   }

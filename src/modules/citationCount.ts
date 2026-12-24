@@ -1,3 +1,4 @@
+import { refreshLibraryViews, selectedItems } from "../utils/libraryViews";
 import { config } from "../../package.json";
 import { getPref } from "../utils/prefs";
 import {
@@ -179,10 +180,7 @@ export class CitationCountFactory {
     this.refreshTimer = setTimeout(() => {
       this.refreshTimer = undefined;
       if (!this.alive) return;
-      for (const win of Zotero.getMainWindows()) {
-        const view = win.ZoteroPane.itemsView;
-        if (view) void view.refreshAndMaintainSelection();
-      }
+      refreshLibraryViews();
     }, 200);
   }
 
@@ -337,12 +335,13 @@ export class CitationCountFactory {
     ];
     const listener = () => {
       const count = this.selected(win).length;
-      menu.setAttribute("disabled", String(!this.enabled() || !count));
-      for (const { node, single } of actions)
-        node.setAttribute(
-          "disabled",
-          String(!count || (single && count !== 1)),
-        );
+      if (!this.enabled() || !count) menu.setAttribute("disabled", "true");
+      else menu.removeAttribute("disabled");
+      for (const { node, single } of actions) {
+        if (!count || (single && count !== 1))
+          node.setAttribute("disabled", "true");
+        else node.removeAttribute("disabled");
+      }
     };
     parent.addEventListener("popupshowing", listener);
     parent.appendChild(menu);
@@ -350,9 +349,7 @@ export class CitationCountFactory {
   }
 
   private static selected(win: _ZoteroTypes.MainWindow): Zotero.Item[] {
-    return win.ZoteroPane.getSelectedItems().filter(
-      (i) => i.isRegularItem() && !i.deleted,
-    );
+    return selectedItems(win).filter((i) => i.isRegularItem() && !i.deleted);
   }
 
   private static async confirmFromMenu(
