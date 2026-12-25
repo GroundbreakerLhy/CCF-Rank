@@ -40,11 +40,15 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
+  win.document.getElementById("ccf-info-menu")?.remove();
   CitationCountFactory.unloadWindow(win);
   ztoolkit.unregisterAll();
 }
 
 async function onShutdown(): Promise<void> {
+  for (const win of Zotero.getMainWindows()) {
+    win.document.getElementById("ccf-info-menu")?.remove();
+  }
   await CitationCountFactory.shutdown();
   CCFRankFactory.unregisterNotifier();
   ztoolkit.unregisterAll();
